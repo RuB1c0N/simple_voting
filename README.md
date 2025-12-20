@@ -1,12 +1,13 @@
 # Simple Votings
 
 
-
 ## Getting started
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+first steps on initialising project:
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+ - python3 -m venv venv
+ - source venv/bin/activate
+ - pip install -r requirements.txt 
 
 ## Add your files
 
