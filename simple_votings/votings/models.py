@@ -1,5 +1,4 @@
 from django.db import models
-
 # Create your models here.
 class Users(models.Model):
     name = models.CharField(max_length=40)
@@ -10,7 +9,6 @@ class Votings(models.Model):
     title = models.CharField(max_length=40)
     description = models.CharField(max_length=150)
     created_at = models.DateTimeField()
-    options = models.BooleanField()
     author = models.ForeignKey(to=Users, on_delete=models.SET_NULL, null=True)
 
 class Comments(models.Model):
@@ -18,3 +16,7 @@ class Comments(models.Model):
     created_at = models.DateTimeField()
     voting = models.ForeignKey(to=Votings, on_delete=models.SET_NULL, null=True)
     author = models.ForeignKey(to=Users, on_delete=models.SET_NULL, null=True)
+
+class Voting_Option(models.Model):
+    option = models.CharField()
+    voting = models.ForeignKey(to=Votings, on_delete=models.SET_NULL, null=True)
