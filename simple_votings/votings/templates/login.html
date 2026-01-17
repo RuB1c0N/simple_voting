@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Вход и регистрация{% endblock %}
+
+{% block content %}
+<style>
+    .login-layout {
+        display: flex;
+        gap: 40px;
+    }
+
+    .login-box {
+        width: 50%;
+        background: #fff;
+        padding: 30px;
+    }
+</style>
+
+<div class="login-layout">
+    <div class="login-box">
+        <h2>Регистрация</h2>
+        <input type="text" placeholder="Логин">
+        <input type="password" placeholder="Пароль">
+        <button>Зарегистрироваться</button>
+    </div>
+
+    <div class="login-box">
+        <h2>Вход</h2>
+        <input type="text" placeholder="Логин">
+        <input type="password" placeholder="Пароль">
+        <button>Войти</button>
+    </div>
+</div>
+{% endblock %}

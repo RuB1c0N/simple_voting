@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<style>
+    .index-layout {
+        display: flex;
+        gap: 40px;
+    }
+
+    .index-text {
+        width: 60%;
+    }
+
+    .index-image {
+        width: 40%;
+        background: #cfe6ef;
+        height: 300px;
+    }
+</style>
+
+<div class="index-layout">
+    <div class="index-text">
+        <h1>Simple Votings</h1>
+        <p>О нас, о чём сайт</p>
+
+        <button>Авторизация</button><br><br>
+        <button>Вход</button>
+    </div>
+
+    <div class="index-image">
+        Картинка
+    </div>
+</div>
+{% endblock %}
