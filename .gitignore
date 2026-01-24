@@ -1,2 +1,5 @@
 venv/
 .venv/
+.idea/
+simple_votings/__pycache__/
+simple_votings/votings/__pycache__/

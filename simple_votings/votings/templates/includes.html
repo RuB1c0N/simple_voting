@@ -1,0 +1,33 @@
+<style>
+    .navbar {
+        background: #cfe6ef;
+        padding: 15px 0;
+    }
+
+    .navbar-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 90%;
+        margin: 0 auto;
+    }
+
+    .nav-links a {
+        margin-left: 20px;
+        text-decoration: none;
+        color: black;
+    }
+</style>
+
+<div class="navbar">
+    <div class="navbar-content">
+        <div class="logo">
+            <strong>Лого</strong>
+        </div>
+        <div class="nav-links">
+            <a href="{% url 'index' %}">Главная</a>
+            <a href="{% url 'votings' %}">Голосования</a>
+            <a href="{% url 'login' %}">Вход</a>
+        </div>
+    </div>
+</div>
