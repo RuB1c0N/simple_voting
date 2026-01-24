@@ -66,33 +66,16 @@ def login(request):
 @login_required(login_url='/login/')
 def votings(request):
     """Страница со списком голосований"""
-
-    if request.method == 'POST' and 'create_voting' in request.POST:
-        title = request.POST.get('voting_title', '').strip()
-        content = request.POST.get('voting_content', '').strip()
-        
-        # Простая валидация
-        errors = []
-        if len(title) < 3:
-            errors.append('Название должно быть не менее 3 символов')
-        if len(content) < 10:
-            errors.append('Описание должно быть не менее 10 символов')
-        
-        if errors:
-            for error in errors:
-                messages.error(request, error)
-        else:
-            # ЗДЕСЬ В БУДУЩЕМ: сохранение в базу данных
-            # new_voting = Voting(title=title, content=content)
-            # new_voting.save()
-            
-            messages.success(request, f'Голосование "{title}" создано!')
-            return redirect('votings')  # Редирект, чтобы очистить форму
+    status_filter = request.GET.get('status', 'all')
+    if status_filter != 'all':
+        votings_list = [v for v in votings_list if v['status'] == status_filter]
     
-    # Минимальный контекст - только для формы
     context = {
-        'page_title': 'Создать голосование | Simple Votings',
-        'is_authenticated': request.user.is_authenticated,
+        'page_title': 'Все голосования',
+        'votings': votings_list,
+        'total_count': len(votings_list),
+        'active_count': len([v for v in votings_list if v['status'] == 'active']),
+        'status_filter': status_filter,
         'current_page': 'votings',
     }
     
