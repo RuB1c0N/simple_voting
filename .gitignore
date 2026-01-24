@@ -116,6 +116,7 @@ fabric.properties
 
 ### Python ###
 # Byte-compiled / optimized / DLL files
+/simple_votings/__pycache__/
 __pycache__/
 *.py[cod]
 *$py.class
