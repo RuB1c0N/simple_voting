@@ -20,7 +20,7 @@ def index(request):
         'show_auth_block': True,  # Показывать блок авторизации
     }
     return render(request, "index.html", context)
-def login(request):
+def login_view(request):
     """Страница авторизации и входа"""
     
     # Обработка формы входа
@@ -66,6 +66,7 @@ def login(request):
 @login_required(login_url='/login/')
 def votings(request):
     """Страница со списком голосований"""
+    votings_list = []
     status_filter = request.GET.get('status', 'all')
     if status_filter != 'all':
         votings_list = [v for v in votings_list if v['status'] == status_filter]

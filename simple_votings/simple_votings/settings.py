@@ -54,7 +54,7 @@ ROOT_URLCONF = 'simple_votings.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': ['votings/templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
