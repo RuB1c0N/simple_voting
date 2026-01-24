@@ -63,6 +63,7 @@ def login(request):
     }
     
     return render(request, 'login.html', context)
+@login_required(login_url='/login/')
 def votings(request):
     """Страница со списком голосований"""
 
@@ -96,6 +97,7 @@ def votings(request):
     }
     
     return render(request, 'votings.html', context)
+@login_required(login_url='/login/')
 def create(request):
     """Создание нового голосования"""
     context = {
