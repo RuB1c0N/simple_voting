@@ -64,8 +64,38 @@ def login(request):
     
     return render(request, 'login.html', context)
 def votings(request):
-    context = {}
-    return render(request, "votings.html", context)
+    """Страница со списком голосований"""
+
+    if request.method == 'POST' and 'create_voting' in request.POST:
+        title = request.POST.get('voting_title', '').strip()
+        content = request.POST.get('voting_content', '').strip()
+        
+        # Простая валидация
+        errors = []
+        if len(title) < 3:
+            errors.append('Название должно быть не менее 3 символов')
+        if len(content) < 10:
+            errors.append('Описание должно быть не менее 10 символов')
+        
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            # ЗДЕСЬ В БУДУЩЕМ: сохранение в базу данных
+            # new_voting = Voting(title=title, content=content)
+            # new_voting.save()
+            
+            messages.success(request, f'Голосование "{title}" создано!')
+            return redirect('votings')  # Редирект, чтобы очистить форму
+    
+    # Минимальный контекст - только для формы
+    context = {
+        'page_title': 'Создать голосование | Simple Votings',
+        'is_authenticated': request.user.is_authenticated,
+        'current_page': 'votings',
+    }
+    
+    return render(request, 'votings.html', context)
 def create(request):
     """Создание нового голосования"""
     context = {
