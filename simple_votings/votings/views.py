@@ -130,12 +130,13 @@ def voting_detail(request, voting_id):
             messages.error(request, 'Пожалуйста, выберите хотя бы один вариант.')
             return redirect('voting_detail', voting_id=voting_id)
         
-        # Если однозначный выбор, удаляем старый голос
-        if not voting.multiple_choice:
-            user_vote.delete()
-            if len(option_ids) > 1:
-                messages.error(request, 'Для этого голосования возможен только один выбор.')
-                return redirect('voting_detail', voting_id=voting_id)
+        # Удаляем старые голоса пользователя за это голосование
+        user_vote.delete()
+        
+        # Для однозначного выбора проверяем, что не выбрано более одного варианта
+        if not voting.multiple_choice and len(option_ids) > 1:
+            messages.error(request, 'Для этого голосования возможен только один выбор.')
+            return redirect('voting_detail', voting_id=voting_id)
         
         # Проверяем, что все опции принадлежат этому голосованию
         options = VotingOption.objects.filter(voting=voting, id__in=option_ids)
@@ -152,7 +153,7 @@ def voting_detail(request, voting_id):
     
     # Подсчитываем голоса
     options_with_votes = []
-    total_votes = voting.vote_count()
+    total_votes = voting.vote_count()  # Общее количество голосов (Vote объектов)
     
     for option in voting.options.all():
         vote_count = option.vote_count()
