@@ -101,14 +101,16 @@
     </div>
 
     <h2>Результаты голосования</h2>
-    <p>
-        <strong>Всего голосов: {{ total_votes }}</strong>
-        {% if voting.multiple_choice %}
+    {% if voting.multiple_choice %}
+        <p>
+            <strong>Всего пользователей голосовало: {{ total_votes }}</strong>
             <span style="color: #666; margin-left: 20px;">
-                (Примечание: при множественном выборе один пользователь может голосовать за несколько вариантов)
+                (Процент показывает, какой % пользователей выбрал каждый вариант)
             </span>
-        {% endif %}
-    </p>
+        </p>
+    {% else %}
+        <p><strong>Всего голосов: {{ total_votes }}</strong></p>
+    {% endif %}
 
     {% for option in options %}
         <div class="option-item">

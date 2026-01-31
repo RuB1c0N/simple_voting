@@ -153,18 +153,36 @@ def voting_detail(request, voting_id):
     
     # Подсчитываем голоса
     options_with_votes = []
-    total_votes = voting.vote_count()  # Общее количество голосов (Vote объектов)
     
-    for option in voting.options.all():
-        vote_count = option.vote_count()
-        percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
-        options_with_votes.append({
-            'id': option.id,
-            'text': option.option_text,
-            'votes': vote_count,
-            'percentage': percentage,
-            'is_voted': option.id in user_voted_options
-        })
+    # Для множественного выбора - считаем уникальных пользователей
+    # Для однозначного выбора - считаем все голоса
+    if voting.multiple_choice:
+        total_votes = Vote.objects.filter(voting=voting).values('user').distinct().count()
+        
+        for option in voting.options.all():
+            # Количество уникальных пользователей, выбравших этот вариант
+            vote_count = Vote.objects.filter(option=option, voting=voting).values('user').distinct().count()
+            percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
+            options_with_votes.append({
+                'id': option.id,
+                'text': option.option_text,
+                'votes': vote_count,
+                'percentage': percentage,
+                'is_voted': option.id in user_voted_options
+            })
+    else:
+        total_votes = voting.vote_count()
+        
+        for option in voting.options.all():
+            vote_count = option.vote_count()
+            percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
+            options_with_votes.append({
+                'id': option.id,
+                'text': option.option_text,
+                'votes': vote_count,
+                'percentage': percentage,
+                'is_voted': option.id in user_voted_options
+            })
     
     comments = voting.comments.all()
     
