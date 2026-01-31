@@ -8,19 +8,71 @@
         padding: 20px;
         margin-bottom: 20px;
     }
+    .voting-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    .voting-info {
+        font-size: 14px;
+        color: #666;
+    }
+    .search-box {
+        margin-bottom: 20px;
+    }
+    .search-box input {
+        width: 300px;
+    }
 </style>
+
+{% if messages %}
+    {% for message in messages %}
+        <div style="padding: 10px; margin-bottom: 20px; background: #d3d3d3;">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
 
 <h2>Голосования</h2>
 
-<div class="voting-card">
-    <h3>Название голосования</h3>
-    <p>Содержание голосования</p>
+<div class="search-box">
+    <form method="get" style="display: inline;">
+        <input type="text" name="search" placeholder="Поиск по названию..." value="{{ search_query }}">
+        <button type="submit">Поиск</button>
+    </form>
 </div>
 
-<div class="voting-card">
-    <h3>Название голосования</h3>
-    <p>Содержание голосования</p>
-</div>
+<p>Всего голосований: <strong>{{ total_count }}</strong></p>
 
-<button>Создать голосование</button>
+{% if votings %}
+    {% for voting in votings %}
+        <div class="voting-card">
+            <div class="voting-header">
+                <div>
+                    <h3><a href="{% url 'voting_detail' voting.id %}">{{ voting.title }}</a></h3>
+                    <p>{{ voting.description|truncatewords:20 }}</p>
+                </div>
+                <div class="voting-info">
+                    {% if voting.user_voted %}
+                        <span style="color: green;">✓ Вы голосовали</span>
+                    {% else %}
+                        <span style="color: orange;">Не голосовали</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="voting-info">
+                <p>Автор: <strong>{{ voting.author.username }}</strong> | Голосов: <strong>{{ voting.vote_count }}</strong> | Создано: {{ voting.created_at|date:"d.m.Y H:i" }}</p>
+                {% if voting.multiple_choice %}
+                    <p><span style="background: #f0f0f0; padding: 2px 5px; border-radius: 3px;">Множественный выбор</span></p>
+                {% endif %}
+            </div>
+            <a href="{% url 'voting_detail' voting.id %}" style="display: inline-block; margin-top: 10px; padding: 8px 15px; background: #f4b6b6; text-decoration: none; cursor: pointer;">Посмотреть</a>
+        </div>
+    {% endfor %}
+{% else %}
+    <p>Голосования не найдены.</p>
+{% endif %}
+
+<a href="{% url 'create' %}" style="display: inline-block; margin-top: 20px; padding: 10px 20px; background: #f4b6b6; text-decoration: none; cursor: pointer;">+ Создать голосование</a>
 {% endblock %}

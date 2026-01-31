@@ -13,21 +13,61 @@
         background: #fff;
         padding: 30px;
     }
+
+    .errorlist {
+        color: #d9534f;
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 15px;
+    }
+
+    .errorlist li {
+        margin-bottom: 5px;
+    }
 </style>
+
+{% if messages %}
+    {% for message in messages %}
+        <div style="padding: 10px; margin-bottom: 20px; background: {% if message.tags %}#d9edf7{% else %}#f2dede{% endif %}; border: 1px solid {% if message.tags %}#bce8f1{% else %}#ebccd1{% endif %};">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
 
 <div class="login-layout">
     <div class="login-box">
-        <h2>Регистрация</h2>
-        <input type="text" placeholder="Логин">
-        <input type="password" placeholder="Пароль">
-        <button>Зарегистрироваться</button>
+        <h2>Вход</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" name="login_submit">Войти</button>
+        </form>
     </div>
 
     <div class="login-box">
-        <h2>Вход</h2>
-        <input type="text" placeholder="Логин">
-        <input type="password" placeholder="Пароль">
-        <button>Войти</button>
+        <h2>Регистрация</h2>
+        <form method="post" id="register-form">
+            {% csrf_token %}
+            <div>
+                <label for="id_reg_username">Имя пользователя:</label>
+                <input type="text" id="id_reg_username" name="username" required>
+            </div>
+            <div>
+                <label for="id_reg_password1">Пароль:</label>
+                <input type="password" id="id_reg_password1" name="password1" required>
+                <small style="display: block; margin-top: 5px; color: #666;">
+                    Пароль не может быть слишком похож на другие ваши личные данные.
+                    Ваш пароль должен содержать как минимум 8 символов.
+                    Пароль не может быть полностью числовым.
+                </small>
+            </div>
+            <div>
+                <label for="id_reg_password2">Подтвердите пароль:</label>
+                <input type="password" id="id_reg_password2" name="password2" required>
+                <small style="display: block; margin-top: 5px; color: #666;">Введите тот же пароль для проверки.</small>
+            </div>
+            <button type="submit" name="register_submit">Зарегистрироваться</button>
+        </form>
     </div>
 </div>
 {% endblock %}

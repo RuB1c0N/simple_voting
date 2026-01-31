@@ -16,20 +16,75 @@
         width: 40%;
         background: #cfe6ef;
         height: 300px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+    }
+
+    .stats {
+        background: #cfe6ef;
+        padding: 20px;
+        margin: 20px 0;
+        border-radius: 4px;
+    }
+
+    .stat-item {
+        display: inline-block;
+        margin-right: 40px;
+    }
+
+    .stat-number {
+        font-size: 24px;
+        font-weight: bold;
+        color: #f4b6b6;
+    }
+
+    .cta-buttons {
+        margin-top: 20px;
+    }
+
+    .cta-buttons a {
+        display: inline-block;
+        padding: 12px 24px;
+        background: #f4b6b6;
+        text-decoration: none;
+        margin-right: 10px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+        cursor: pointer;
     }
 </style>
 
 <div class="index-layout">
     <div class="index-text">
         <h1>Simple Votings</h1>
-        <p>О нас, о чём сайт</p>
+        <p>{{ about_text }}</p>
 
-        <button>Авторизация</button><br><br>
-        <button>Вход</button>
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number">{{ votings_count }}</div>
+                <div>Голосований</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">{{ users_count }}</div>
+                <div>Пользователей</div>
+            </div>
+        </div>
+
+        <div class="cta-buttons">
+            {% if user.is_authenticated %}
+                <a href="{% url 'votings' %}">Просмотреть голосования</a>
+                <a href="{% url 'create' %}">Создать голосование</a>
+            {% else %}
+                <a href="{% url 'login' %}">Вход / Регистрация</a>
+                <a href="{% url 'votings' %}">Просмотреть голосования</a>
+            {% endif %}
+        </div>
     </div>
 
     <div class="index-image">
-        Картинка
+        🗳️
     </div>
 </div>
 {% endblock %}

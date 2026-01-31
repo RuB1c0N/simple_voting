@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}{{ voting.title }}{% endblock %}
+
+{% block content %}
+<style>
+    .voting-detail-container {
+        background: #cfe6ef;
+        padding: 30px;
+        margin-bottom: 20px;
+    }
+
+    .voting-header {
+        margin-bottom: 20px;
+    }
+
+    .voting-stats {
+        background: #f9f9f9;
+        padding: 15px;
+        margin: 15px 0;
+        border-radius: 4px;
+    }
+
+    .option-item {
+        background: #fff;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+    }
+
+    .progress-bar {
+        background: #ddd;
+        height: 30px;
+        border-radius: 4px;
+        margin: 10px 0;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        background: #f4b6b6;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+    }
+
+    .vote-form {
+        background: #fff;
+        padding: 20px;
+        margin: 20px 0;
+        border-radius: 4px;
+    }
+
+    .comment-section {
+        margin-top: 30px;
+    }
+
+    .comment-item {
+        background: #f9f9f9;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-left: 3px solid #f4b6b6;
+    }
+
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .checkbox-label input {
+        margin-right: 10px;
+        width: auto;
+    }
+</style>
+
+{% if messages %}
+    {% for message in messages %}
+        <div style="padding: 10px; margin-bottom: 20px; background: #d3d3d3;">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="voting-detail-container">
+    <div class="voting-header">
+        <h1>{{ voting.title }}</h1>
+        <p>{{ voting.description }}</p>
+        <div class="voting-stats">
+            <p><strong>Автор:</strong> {{ voting.author.username }}</p>
+            <p><strong>Создано:</strong> {{ voting.created_at|date:"d.m.Y H:i" }}</p>
+            <p><strong>Обновлено:</strong> {{ voting.updated_at|date:"d.m.Y H:i" }}</p>
+            <p><strong>Статус:</strong> {% if voting.is_active %}<span style="color: green;">Активно</span>{% else %}<span style="color: red;">Закрыто</span>{% endif %}</p>
+            {% if voting.multiple_choice %}
+                <p><span style="background: #f0f0f0; padding: 5px 10px; border-radius: 3px;">Множественный выбор</span></p>
+            {% endif %}
+        </div>
+    </div>
+
+    <h2>Результаты голосования</h2>
+    <p><strong>Всего голосов: {{ total_votes }}</strong></p>
+
+    {% for option in options %}
+        <div class="option-item">
+            <div style="display: flex; justify-content: space-between;">
+                <strong>{{ option.text }}</strong>
+                <span>{{ option.votes }} голос{{ option.votes|pluralize:"а,ов" }} ({{ option.percentage|floatformat:1 }}%)</span>
+            </div>
+            <div class="progress-bar">
+                {% if option.percentage > 0 %}
+                    <div class="progress-fill" style="width: {{ option.percentage }}%;">
+                        {{ option.percentage|floatformat:1 }}%
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+
+    {% if voting.is_active %}
+        <div class="vote-form">
+            <h3>Ваш голос</h3>
+            <form method="post">
+                {% csrf_token %}
+                {% for option in options %}
+                    <div class="checkbox-label">
+                        {% if voting.multiple_choice %}
+                            <input type="checkbox" name="option" value="{{ option.id }}" {% if option.is_voted %}checked{% endif %}>
+                        {% else %}
+                            <input type="radio" name="option" value="{{ option.id }}" {% if option.is_voted %}checked{% endif %}>
+                        {% endif %}
+                        <label>{{ option.text }}</label>
+                    </div>
+                {% endfor %}
+                <button type="submit" style="padding: 10px 20px; background: #f4b6b6; border: none; cursor: pointer; margin-top: 10px;">Голосовать</button>
+            </form>
+        </div>
+    {% else %}
+        <p style="color: red;">Голосование закрыто.</p>
+    {% endif %}
+
+    <div class="comment-section">
+        <h2>Комментарии</h2>
+
+        {% if voting.is_active %}
+            <form method="post" action="{% url 'add_comment' voting.id %}" style="margin-bottom: 20px;">
+                {% csrf_token %}
+                <textarea name="content" placeholder="Добавить комментарий..." style="width: 100%; height: 80px;"></textarea>
+                <button type="submit" style="padding: 10px 20px; background: #f4b6b6; border: none; cursor: pointer; margin-top: 10px;">Отправить</button>
+            </form>
+        {% endif %}
+
+        {% if comments %}
+            {% for comment in comments %}
+                <div class="comment-item">
+                    <p><strong>{{ comment.author.username }}</strong> <span style="color: #999;">{{ comment.created_at|date:"d.m.Y H:i" }}</span></p>
+                    <p>{{ comment.content }}</p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>Комментарии отсутствуют.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div style="margin-top: 20px;">
+    <a href="{% url 'votings' %}" style="padding: 10px 20px; background: #ccc; text-decoration: none; cursor: pointer; border-radius: 4px;">← Вернуться к списку</a>
+</div>
+
+{% endblock %}

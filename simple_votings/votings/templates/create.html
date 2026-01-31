@@ -13,17 +13,85 @@
         justify-content: space-between;
         margin-top: 20px;
     }
+
+    .option-input {
+        margin-bottom: 10px;
+    }
+
+    .options-list {
+        background: #f9f9f9;
+        padding: 15px;
+        margin: 15px 0;
+        border-radius: 4px;
+    }
+
+    .checkbox-label {
+        margin: 15px 0;
+    }
 </style>
 
+{% if messages %}
+    {% for message in messages %}
+        <div style="padding: 10px; margin-bottom: 20px; background: {% if message.tags %}#d3d3d3{% else %}#f2dede{% endif %};">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+
 <div class="create-box">
-    <h2>Создание и настройка голосования</h2>
+    <h2>Создание голосования</h2>
 
-    <input type="text" placeholder="Название голосования">
-    <input type="text" placeholder="Описание голосования">
+    <form method="post">
+        {% csrf_token %}
+        
+        <div>
+            <label for="title">Название голосования:</label>
+            <input type="text" id="title" name="title" placeholder="Введите название" value="{{ title }}" required>
+        </div>
+
+        <div>
+            <label for="description">Описание:</label>
+            <textarea name="description" id="description" placeholder="Опишите голосование" required style="width: 100%; height: 100px;">{{ description }}</textarea>
+        </div>
+
+        <div class="checkbox-label">
+            <input type="checkbox" id="multiple_choice" name="multiple_choice" {% if multiple_choice %}checked{% endif %}>
+            <label for="multiple_choice">Разрешить выбор нескольких вариантов</label>
+        </div>
+
+        <h3>Варианты ответов:</h3>
+        <div class="options-list">
+            {% for i in "123" %}
+                <div class="option-input">
+                    <input type="text" name="option" placeholder="Вариант ответа {{ forloop.counter }}" style="width: 100%;">
+                </div>
+            {% endfor %}
+        </div>
+
+        <div id="extra-options"></div>
+
+        <button type="button" onclick="addOption()">+ Добавить вариант</button>
+
+        <div class="create-actions">
+            <a href="{% url 'votings' %}" style="padding: 10px 20px; background: #ccc; text-decoration: none; cursor: pointer;">Отмена</a>
+            <button type="submit" style="padding: 10px 20px; background: #f4b6b6; border: none; cursor: pointer;">Создать голосование</button>
+        </div>
+    </form>
 </div>
 
-<div class="create-actions">
-    <button>Отмена</button>
-    <button>Сохранить</button>
-</div>
+<script>
+    let optionCount = 3;
+
+    function addOption() {
+        if (optionCount >= 20) {
+            alert('Максимум 20 вариантов');
+            return;
+        }
+        optionCount++;
+        const div = document.createElement('div');
+        div.className = 'option-input';
+        div.innerHTML = '<input type="text" name="option" placeholder="Вариант ответа ' + optionCount + '" style="width: 100%;">';
+        document.getElementById('extra-options').appendChild(div);
+    }
+</script>
 {% endblock %}

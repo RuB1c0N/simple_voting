@@ -1,11 +1,18 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
 from django.contrib import messages
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_http_methods
+from django.db.models import Q
+from .models import Voting, VotingOption, Vote, Comment
 
-# Create your views here.
+
 def index(request):
+    """Главная страница"""
+    votings = Voting.objects.filter(is_active=True).count()
+    users = User.objects.count()
     context = {
         'page_title': 'Simple Votings - Главная',
         'site_name': 'Simple Votings',
@@ -13,20 +20,24 @@ def index(request):
             {'title': 'Главная', 'url': '/'},
             {'title': 'Голосования', 'url': '/votings/'},
             {'title': 'Создать', 'url': '/create/'},
-            {'title': 'О нас', 'url': '/about/'},
         ],
         'about_text': 'Платформа для создания и участия в простых голосованиях',
         'is_authenticated': request.user.is_authenticated,
-        'show_auth_block': True,  # Показывать блок авторизации
+        'show_auth_block': True,
+        'votings_count': votings,
+        'users_count': users,
     }
     return render(request, "index.html", context)
+
+
 def login_view(request):
-    """Страница авторизации и входа"""
+    """Страница авторизации и регистрации"""
     
-    # Обработка формы входа
+    if request.user.is_authenticated:
+        return redirect('index')
+    
     if request.method == 'POST':
-        # Определяем, какая форма была отправлена
-        if 'login_submit' in request.POST:  # Форма входа
+        if 'login_submit' in request.POST:
             form = AuthenticationForm(request, data=request.POST)
             if form.is_valid():
                 username = form.cleaned_data.get('username')
@@ -35,67 +46,224 @@ def login_view(request):
                 if user is not None:
                     login(request, user)
                     messages.success(request, f'Добро пожаловать, {username}!')
-                    return redirect('index')  # Перенаправление на главную
+                    return redirect('index')
                 else:
                     messages.error(request, 'Неверное имя пользователя или пароль')
             else:
                 messages.error(request, 'Пожалуйста, исправьте ошибки в форме')
         
-        elif 'register_submit' in request.POST:  # Форма регистрации
-            # Здесь будет логика регистрации
-            # Пока просто заглушка
-            messages.info(request, 'Функция регистрации скоро будет доступна!')
-    
+        elif 'register_submit' in request.POST:
+            form = UserCreationForm(request.POST)
+            if form.is_valid():
+                user = form.save()
+                login(request, user)
+                messages.success(request, f'Добро пожаловать, {user.username}! Ваш аккаунт успешно создан.')
+                return redirect('index')
+            else:
+                messages.error(request, 'Пожалуйста, исправьте ошибки при регистрации')
     else:
         form = AuthenticationForm()
     
     context = {
         'page_title': 'Авторизация | Simple Votings',
         'form': form,
-        'show_auth_block': False,  # Не показывать блок авторизации в шапке
+        'show_auth_block': False,
         'current_page': 'login',
-        'registration_fields': [
-            {'name': 'username', 'label': 'Имя пользователя', 'type': 'text', 'required': True},
-            {'name': 'email', 'label': 'Email', 'type': 'email', 'required': True},
-            {'name': 'password1', 'label': 'Пароль', 'type': 'password', 'required': True},
-            {'name': 'password2', 'label': 'Подтверждение пароля', 'type': 'password', 'required': True},
-        ]
     }
     
     return render(request, 'login.html', context)
+
+
+def logout_view(request):
+    """Выход пользователя"""
+    logout(request)
+    messages.success(request, 'Вы успешно вышли из аккаунта.')
+    return redirect('index')
+
+
 @login_required(login_url='/login/')
 def votings(request):
     """Страница со списком голосований"""
-    votings_list = []
+    votings_list = Voting.objects.filter(is_active=True).prefetch_related('options')
+    
     status_filter = request.GET.get('status', 'all')
-    if status_filter != 'all':
-        votings_list = [v for v in votings_list if v['status'] == status_filter]
+    search = request.GET.get('search', '')
+    
+    if search:
+        votings_list = votings_list.filter(
+            Q(title__icontains=search) | Q(description__icontains=search)
+        )
+    
+    # Добавляем информацию о том, голосовал ли текущий пользователь
+    for voting in votings_list:
+        voting.user_voted = Vote.objects.filter(
+            voting=voting, user=request.user
+        ).exists()
     
     context = {
         'page_title': 'Все голосования',
         'votings': votings_list,
-        'total_count': len(votings_list),
-        'active_count': len([v for v in votings_list if v['status'] == 'active']),
-        'status_filter': status_filter,
+        'total_count': votings_list.count(),
+        'search_query': search,
         'current_page': 'votings',
     }
     
     return render(request, 'votings.html', context)
+
+
+@login_required(login_url='/login/')
+def voting_detail(request, voting_id):
+    """Подробная страница голосования"""
+    voting = get_object_or_404(Voting, id=voting_id, is_active=True)
+    
+    user_vote = Vote.objects.filter(voting=voting, user=request.user)
+    user_voted_options = list(user_vote.values_list('option_id', flat=True))
+    
+    if request.method == 'POST':
+        if not voting.is_active:
+            messages.error(request, 'Это голосование закрыто.')
+            return redirect('voting_detail', voting_id=voting_id)
+        
+        option_ids = request.POST.getlist('option')
+        
+        if not option_ids:
+            messages.error(request, 'Пожалуйста, выберите хотя бы один вариант.')
+            return redirect('voting_detail', voting_id=voting_id)
+        
+        # Если однозначный выбор, удаляем старый голос
+        if not voting.multiple_choice:
+            user_vote.delete()
+            if len(option_ids) > 1:
+                messages.error(request, 'Для этого голосования возможен только один выбор.')
+                return redirect('voting_detail', voting_id=voting_id)
+        
+        # Проверяем, что все опции принадлежат этому голосованию
+        options = VotingOption.objects.filter(voting=voting, id__in=option_ids)
+        if options.count() != len(option_ids):
+            messages.error(request, 'Некорректные варианты ответов.')
+            return redirect('voting_detail', voting_id=voting_id)
+        
+        # Создаём голоса
+        for option in options:
+            Vote.objects.get_or_create(user=request.user, voting=voting, option=option)
+        
+        messages.success(request, 'Ваш голос учтён!')
+        return redirect('voting_detail', voting_id=voting_id)
+    
+    # Подсчитываем голоса
+    options_with_votes = []
+    total_votes = voting.vote_count()
+    
+    for option in voting.options.all():
+        vote_count = option.vote_count()
+        percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
+        options_with_votes.append({
+            'id': option.id,
+            'text': option.option_text,
+            'votes': vote_count,
+            'percentage': percentage,
+            'is_voted': option.id in user_voted_options
+        })
+    
+    comments = voting.comments.all()
+    
+    context = {
+        'page_title': voting.title,
+        'voting': voting,
+        'options': options_with_votes,
+        'total_votes': total_votes,
+        'user_voted': user_vote.exists(),
+        'comments': comments,
+        'is_author': voting.author == request.user,
+        'current_page': 'votings',
+    }
+    
+    return render(request, 'voting_detail.html', context)
+
+
 @login_required(login_url='/login/')
 def create(request):
     """Создание нового голосования"""
+    
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        description = request.POST.get('description', '').strip()
+        multiple_choice = request.POST.get('multiple_choice') == 'on'
+        options_text = request.POST.getlist('option')
+        
+        errors = []
+        
+        if not title:
+            errors.append('Название голосования не может быть пустым.')
+        if not description:
+            errors.append('Описание не может быть пустым.')
+        
+        options_text = [opt.strip() for opt in options_text if opt.strip()]
+        if len(options_text) < 2:
+            errors.append('Требуется минимум 2 варианта ответа.')
+        if len(options_text) > 20:
+            errors.append('Максимум 20 вариантов ответа.')
+        
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+            return render(request, 'create.html', {
+                'page_title': 'Создать голосование',
+                'title': title,
+                'description': description,
+                'multiple_choice': multiple_choice,
+                'default_options': 3,
+            })
+        
+        # Создаём голосование
+        voting = Voting.objects.create(
+            title=title,
+            description=description,
+            multiple_choice=multiple_choice,
+            author=request.user,
+        )
+        
+        # Создаём варианты ответов
+        for option_text in options_text:
+            VotingOption.objects.create(voting=voting, option_text=option_text)
+        
+        messages.success(request, 'Голосование успешно создано!')
+        return redirect('voting_detail', voting_id=voting.id)
+    
     context = {
         'page_title': 'Создать голосование',
-        'max_options': 10,  # Максимальное количество вариантов ответа
-        'min_options': 2,   # Минимальное количество
-        'default_options': 3,  # Количество полей по умолчанию
+        'default_options': 3,
+        'current_page': 'create',
     }
     
-    # Обработка формы (упрощённо)
-    if request.method == 'POST':
-        title = request.POST.get('title')
-        description = request.POST.get('description')
-        # Здесь будет логика сохранения в базу данных
-        context['success_message'] = 'Голосование успешно создано!'
-    
     return render(request, 'create.html', context)
+
+
+@login_required(login_url='/login/')
+@require_http_methods(["POST"])
+def add_comment(request, voting_id):
+    """Добавление комментария"""
+    voting = get_object_or_404(Voting, id=voting_id, is_active=True)
+    content = request.POST.get('content', '').strip()
+    
+    if not content:
+        messages.error(request, 'Комментарий не может быть пустым.')
+    else:
+        Comment.objects.create(voting=voting, author=request.user, content=content)
+        messages.success(request, 'Комментарий добавлен.')
+    
+    return redirect('voting_detail', voting_id=voting_id)
+
+
+@login_required(login_url='/login/')
+def my_votings(request):
+    """Мои голосования"""
+    votings = Voting.objects.filter(author=request.user).prefetch_related('options')
+    
+    context = {
+        'page_title': 'Мои голосования',
+        'votings': votings,
+        'current_page': 'my_votings',
+    }
+    
+    return render(request, 'my_votings.html', context)
